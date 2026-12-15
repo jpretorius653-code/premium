@@ -157,5 +157,15 @@ const ok = (cond, what) => { console.log((cond ? '  ✓ ' : '  ✗ ') + what); i
   const n = B.weighOut('RET1');
   ok(/^WBB-/.test(String(n)), 'and B can weigh it out: ' + n);
 }
+// ── 8. one batch holding the same row twice ──────────────────────────────
+{
+  console.log('8. batch with a duplicated row id (MMS: HTTP 500 "cannot affect row a second time")');
+  const sh = makeShare(), A = makePC('A', sh, '');
+  const r = A.run(`(()=>{ const u=_txUnique([{row:{row_id:'x',ticket:'WB1'}},{row:{row_id:'x',ticket:'WB1'}},{row:{row_id:'y',ticket:'WB2'}}]); return JSON.stringify([u.take.length,u.defer.length]); })()`);
+  ok(r === '[2,1]', 'the batch is cut to one row per id and still posts (' + r + ')');
+  A.run(`cfg.syncFolder=''; txs=[1,2].map(i=>({id:'WB00'+i,rowId:'same',vehicleReg:'V'+i,completedAt:'2026-11-09T07:0'+i+':00Z',firstWeight:1,secondWeight:2,net:1}));`);
+  await A.run('syncPushTickets()');
+  ok(A.run('posted.sort().join(",")') === 'WB001,WB002', 'two tickets sharing a row id both reach the cloud (row id repaired)');
+}
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ all checks passed');
 process.exit(fails ? 1 : 0);

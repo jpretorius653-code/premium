@@ -1,5 +1,13 @@
 # Changelog
 
+## 10.2.0 — one bad row can no longer block a bridge's uploads
+
+Cause: MMS, Nov–Dec 2026. One upload batch held the same ticket row twice (a truck weighed out twice from two PCs). The cloud answered HTTP 500 "ON CONFLICT DO UPDATE command cannot affect row a second time" and the app re-sent the identical batch every minute, so every ticket in it was stuck.
+
+- Upload batches are cut to one row per row id; the duplicate goes up on the next pass (`_txUnique`). Covered by test 8 in `tools/test-sync.mjs`.
+- Server side: `Iss-RM/migrations/09_batch_duplicates.sql` (live since 2026-12-15) parks the extra copy in *Ticket integrity* instead of failing the batch, so builds before 10.2.0 are protected too.
+- This is the base for every site build (MMS, Jasino, LMS and later sites).
+
 ## 10.1.0 — Daylight theme
 
 - **Settings → Appearance**: choose *Flagship* (the existing dark look) or *Daylight*. Daylight puts forms, tables and reports on white for a bright weighbridge cabin and keeps the header, the live reading and the weighboard strip dark, so the reading looks the same in both themes. Per PC; nothing changes until it is chosen.
